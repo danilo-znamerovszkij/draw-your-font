@@ -23,11 +23,24 @@ function drawCell(doc, x, y, w, h, char) {
   doc.moveTo(x, xLine).lineTo(x + w, xLine).lineWidth(0.5).stroke(GREY);
   doc.moveTo(x, capLine).lineTo(x + w, capLine).lineWidth(0.5).stroke(GREY);
   doc.undash();
-  doc.fontSize(9).fillColor(GREY).text(char, x + 3, y + 3, { lineBreak: false });
+  doc.fontSize(9).fillColor(GREY).text(cellLabel(doc, char), x + 3, y + 3, { lineBreak: false });
 }
 
-function generateTemplate(out, { charset = 'minimal' } = {}) {
-  const chars = CHARSETS[charset];
+// The label prints in the PDF's built-in Helvetica, which has no glyph for
+// most non-Western characters (Cyrillic, Greek, ő, ł…). Those would print as
+// nothing, so they are labelled with their code point instead.
+function cellLabel(doc, char) {
+  if (doc.widthOfString(char) > 0) return char;
+  return [...char].map((c) => 'U+' + c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')).join(' ');
+}
+
+/**
+ * @param {string} out PDF path
+ * @param {{charset?: string, chars?: string[]}} opts chars (one per cell, in
+ *   order) takes precedence over the named charset
+ */
+function generateTemplate(out, { charset = 'minimal', chars: custom } = {}) {
+  const chars = custom || CHARSETS[charset];
   if (!chars) throw new Error(`Unknown charset "${charset}". Available: ${Object.keys(CHARSETS).join(', ')}`);
   const doc = new PDFDocument({ size: 'A4', margin: 0 });
   const stream = fs.createWriteStream(out);
