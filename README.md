@@ -55,7 +55,7 @@ binary. Works on macOS / Linux / Windows wherever Node ≥ 18 runs.
 
 | Command | What it does |
 |---|---|
-| `template` | printable A4 PDF grid (`--charset minimal\|spanish`) |
+| `template` | printable A4 PDF grid (`--charset minimal\|spanish`, or your own `--chars "…"`) |
 | `segment <photos…>` | find letters → crops + numbered contact sheet + `blobs.json` |
 | `build` | labeled crops → font (`--labels` / `--chars` / `--charset`) |
 | `make <photos…>` | segment + build in one shot |
