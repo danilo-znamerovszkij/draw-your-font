@@ -34,6 +34,25 @@ async function makeSamplePhoto(file) {
   await sharp(Buffer.from(svg), { density: 144 }).jpeg({ quality: 88 }).toFile(file);
 }
 
+// Letters outside A-z must get a sensible height, not the capital-letter default.
+function bandCheck() {
+  const { band } = require('../src/metrics');
+  const { CHARSETS } = require('../src/charsets');
+  const expected = {
+    A: [0, 700], Æ: [0, 700], Ñ: [0, 800], ñ: [0, 720], í: [0, 720], // unchanged
+    À: [0, 800], è: [0, 720], Ç: [-220, 700], ç: [-220, 480], ÿ: [-220, 720], æ: [0, 480], '«': [120, 420],
+    ő: [0, 720], ą: [-220, 480], ł: [0, 720], ấ: [0, 720], ệ: [-220, 720],
+    А: [0, 700], Й: [0, 800], а: [0, 480], р: [-220, 480], й: [0, 720], ї: [0, 660], щ: [-120, 480],
+  };
+  for (const [ch, want] of Object.entries(expected)) assert.deepEqual(band(ch), want, `band for "${ch}"`);
+  for (const [name, chars] of Object.entries(CHARSETS)) {
+    assert.equal(new Set(chars).size, chars.length, `${name} has no duplicates`);
+    for (const ch of chars) {
+      if (/\p{Ll}/u.test(ch)) assert.notDeepEqual(band(ch), [0, 700], `${name}: "${ch}" is not capital-sized`);
+    }
+  }
+}
+
 // Ink covering well under 1% of a slightly noisy sheet must still be separated
 // from the paper (issue #9).
 async function sparsePageCheck() {
@@ -108,6 +127,7 @@ async function sparsePageCheck() {
     assert.ok(fs.existsSync(path.join(WORK, f)), `${f} exists`);
   }
 
+  bandCheck();
   await sparsePageCheck();
 
   console.log('e2e OK - synthetic photo became a valid TTF with correct metrics.');
