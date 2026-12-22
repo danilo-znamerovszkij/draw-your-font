@@ -14,7 +14,7 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=20.9"
   },
   "scripts": {
     "test": "node test/e2e.js",
@@ -36,7 +36,7 @@
   "dependencies": {
     "pdfkit": "^0.15.0",
     "potrace": "^2.1.8",
-    "sharp": "^0.33.4",
+    "sharp": "^0.35.6",
     "svg2ttf": "^6.0.3",
     "svgpath": "^2.6.0",
     "ttf2woff": "^3.0.0",
