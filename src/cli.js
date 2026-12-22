@@ -7,7 +7,7 @@ const { parseArgs } = require('node:util');
 const USAGE = `draw-your-font - turn a photo of your handwriting into a real font
 
 Usage:
-  draw-your-font template [-o template.pdf] [--charset minimal|spanish]
+  draw-your-font template [-o template.pdf] [--charset minimal|spanish | --chars "ABC…"]
   draw-your-font segment <photo...> [-d workdir] [--delta N] [--cap N]
   draw-your-font build   [-d workdir] (--labels labels.json | --chars "ABC…" | --charset name)
                          [--name "My Handwriting"] [-o font.ttf] [--smooth 0..2]
@@ -61,7 +61,9 @@ async function main() {
   if (cmd === 'template') {
     const { generateTemplate } = require('./template');
     const out = opt.out || 'template.pdf';
-    await generateTemplate(out, { charset: opt.charset || 'minimal' });
+    const chars = opt.chars ? parseChars(opt.chars) : undefined;
+    if (chars && !chars.length) fail('--chars is empty.');
+    await generateTemplate(out, { charset: opt.charset || 'minimal', chars });
     console.log(`Template written to ${out}. Print it, write with a dark pen, photograph each page.`);
     return;
   }
@@ -174,13 +176,18 @@ async function build(dir, opt) {
   if (missing.length) console.log(`Letters not in this font yet: ${missing.join(' ')}`);
 }
 
+// One character per entry, in the order given; whitespace is ignored.
+function parseChars(str) {
+  return [...str.normalize('NFC').replace(/\s+/g, '')];
+}
+
 function resolveLabels(blobs, opt, CHARSETS) {
   if (opt.labels) {
     const map = readJSON(opt.labels, '');
     return Object.fromEntries(Object.entries(map).filter(([, v]) => v));
   }
   let chars;
-  if (opt.chars) chars = [...opt.chars.normalize('NFC').replace(/\s+/g, '')];
+  if (opt.chars) chars = parseChars(opt.chars);
   else if (opt.charset) {
     chars = CHARSETS[opt.charset];
     if (!chars) fail(`Unknown charset "${opt.charset}". Available: ${Object.keys(CHARSETS).join(', ')}`);
