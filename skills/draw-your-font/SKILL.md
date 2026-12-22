@@ -17,7 +17,7 @@ command wherever the examples below show `$DYF` - shell variables do not
 persist between tool calls, so paste the real command each time.
 
 If it errors, run `npm install` where it tells you (or `npm i -g
-draw-your-font`) and retry. Requires Node ≥ 18. Everything runs locally;
+draw-your-font`) and retry. Requires Node ≥ 20.9. Everything runs locally;
 nothing is uploaded.
 
 ## Decide the flow
