@@ -48,6 +48,9 @@ npx draw-your-font template -o template.pdf --charset minimal   # or: spanish
 npx draw-your-font make page1.jpg page2.jpg --charset minimal --name "My Hand"
 ```
 
+Photograph the template rather than scanning it: a scanner's document mode turns
+the light grey grid black, and it gets read as ink.
+
 Pure npm, zero system dependencies: no FontForge, no ImageMagick, no potrace
 binary. Works on macOS / Linux / Windows wherever Node ≥ 20.9 runs.
 

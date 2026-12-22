@@ -133,4 +133,29 @@ function orderBlobs(boxes) {
   return rows.flatMap((r, ri) => r.items.map((b) => ({ ...b, row: ri })));
 }
 
-module.exports = { connectedComponents, mergeParts, orderBlobs, medianHeight };
+// Smallest ink component worth keeping, in pixels.
+function minBlobArea(width, height) {
+  return Math.max(30, Math.round(width * height * 3e-6));
+}
+
+/**
+ * Stretch contrast so the ink goes to black and the paper to white.
+ * The dark end is set by a pixel count, not a percentage of the page: ink can
+ * cover well under 1% of a sheet, and a percentile would then land on the paper
+ * (or the template's grey grid) and turn that black instead.
+ * @param {Uint8Array} gray
+ * @param {number} minInk how many pixels must be at least as dark as the black point
+ */
+function stretchLevels(gray, minInk) {
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < gray.length; i++) hist[gray[i]]++;
+  let lo = 0, hi = 255;
+  for (let n = hist[0]; n < minInk && lo < 255;) n += hist[++lo];
+  for (let n = hist[255]; n < gray.length * 0.01 && hi > 0;) n += hist[--hi];
+  if (hi <= lo) return new Uint8Array(gray); // flat image, nothing to stretch
+  const lut = new Uint8Array(256);
+  for (let v = 0; v < 256; v++) lut[v] = Math.max(0, Math.min(255, Math.round(((v - lo) * 255) / (hi - lo))));
+  return new Uint8Array(gray).map((v) => lut[v]);
+}
+
+module.exports = { minBlobArea, stretchLevels, connectedComponents, mergeParts, orderBlobs, medianHeight };

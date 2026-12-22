@@ -34,6 +34,27 @@ async function makeSamplePhoto(file) {
   await sharp(Buffer.from(svg), { density: 144 }).jpeg({ quality: 88 }).toFile(file);
 }
 
+// Ink covering well under 1% of a slightly noisy sheet must still be separated
+// from the paper (issue #9).
+async function sparsePageCheck() {
+  const { segment } = require('../src/segment');
+  const width = 1400, height = 1980;
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const noise of [0, 4, 12]) {
+    const page = Buffer.alloc(width * height);
+    for (let i = 0; i < page.length; i++) page[i] = Math.round(225 + noise * (rnd() + rnd() - 1));
+    for (let k = 0; k < 79; k++) {
+      const x = 80 + (k % 8) * 155, y = 70 + Math.floor(k / 8) * 185;
+      for (let dy = 0; dy < 45; dy++) page.fill(30, (y + dy) * width + x, (y + dy) * width + x + 5);
+    }
+    const file = path.join(TMP, `sparse-${noise}.png`);
+    await sharp(page, { raw: { width, height, channels: 1 } }).png().toFile(file);
+    const { blobs } = await segment([file], path.join(TMP, `sparse-${noise}`));
+    assert.equal(blobs.length, 79, `sparse page, paper noise ${noise}: found ${blobs.length} of 79 marks`);
+  }
+}
+
 (async () => {
   fs.rmSync(TMP, { recursive: true, force: true });
   fs.mkdirSync(TMP, { recursive: true });
@@ -86,6 +107,8 @@ async function makeSamplePhoto(file) {
   for (const f of ['preview.png', 'glyphs.png', 'contact-1.png', 'blobs.json', 'manifest.json']) {
     assert.ok(fs.existsSync(path.join(WORK, f)), `${f} exists`);
   }
+
+  await sparsePageCheck();
 
   console.log('e2e OK - synthetic photo became a valid TTF with correct metrics.');
 })().catch((e) => {
