@@ -4,7 +4,7 @@
 const path = require('path');
 const fs = require('fs');
 const sharp = require('sharp');
-const { connectedComponents, mergeParts, orderBlobs } = require('./blob-core');
+const { connectedComponents, mergeParts, orderBlobs, minBlobArea } = require('./blob-core');
 
 const PAD = 8; // white border around each crop, px
 
@@ -60,7 +60,7 @@ async function segment(photos, dir, { delta, cap } = {}) {
   let id = 0;
   for (let p = 0; p < photos.length; p++) {
     const { ink, width, height, gray } = await binarize(photos[p], { delta, cap });
-    const minArea = Math.max(30, Math.round(width * height * 3e-6));
+    const minArea = minBlobArea(width, height);
     let boxes = connectedComponents(ink, width, height, minArea);
     // real pen strokes are never 3px thin at phone-photo resolution
     boxes = boxes.filter((b) => b.x1 - b.x0 + 1 >= 4 && b.y1 - b.y0 + 1 >= 4);

@@ -41,6 +41,10 @@ Re-run with `--cap 140`. If their printer only does solid black, they can
 still use the template - the guides will show as long thin blobs; label them
 all `""`.
 
+**Template was scanned, not photographed** - a scanner's document mode turns
+the grey grid as black as the ink, so `--cap` can't tell them apart. Ask for a
+photo, or a rescan in greyscale/photo mode.
+
 **i/j dots detached as separate blobs** - normally auto-merged; if the dot is
 very far from the stem it may not be. Label the stem blob with the letter and
 the dot `""` - or better, relabel both after a re-shoot. (A dotless i still

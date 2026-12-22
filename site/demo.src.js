@@ -4,7 +4,7 @@
 // Build: npm run build:demo
 import { potrace, init as initPotrace } from 'esm-potrace-wasm';
 import svgpathLib from 'svgpath';
-const { connectedComponents, mergeParts, orderBlobs } = require('../src/blob-core');
+const { connectedComponents, mergeParts, orderBlobs, minBlobArea, stretchLevels } = require('../src/blob-core');
 const { placeGlyph } = require('../src/metrics');
 const { buildTTF } = require('../src/assemble');
 
@@ -27,22 +27,6 @@ function toGray(imgData) {
     g[i] = (data[p] * 77 + data[p + 1] * 150 + data[p + 2] * 29) >> 8;
   }
   return g;
-}
-
-function normalise(g) {
-  const hist = new Uint32Array(256);
-  for (let i = 0; i < g.length; i++) hist[g[i]]++;
-  const total = g.length;
-  let lo = 0, hi = 255, acc = 0;
-  for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= total * 0.01) { lo = v; break; } }
-  acc = 0;
-  for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= total * 0.01) { hi = v; break; } }
-  const range = Math.max(1, hi - lo);
-  const out = new Uint8Array(g.length);
-  for (let i = 0; i < g.length; i++) {
-    out[i] = Math.max(0, Math.min(255, Math.round(((g[i] - lo) * 255) / range)));
-  }
-  return out;
 }
 
 function grayToCanvas(g, width, height) {
@@ -90,7 +74,7 @@ function morph(ink, width, height, grow) {
 
 function binarize(imgData, { delta = 40, cap = 165 } = {}) {
   const { width, height } = imgData;
-  const gray = normalise(toGray(imgData));
+  const gray = stretchLevels(toGray(imgData), minBlobArea(width, height));
   const bg = localBackground(grayToCanvas(gray, width, height), width, height);
   let ink = new Uint8Array(width * height);
   for (let i = 0; i < ink.length; i++) {
@@ -105,7 +89,7 @@ function binarize(imgData, { delta = 40, cap = 165 } = {}) {
 function segmentImage(imgData, delta) {
   const { width, height } = imgData;
   const ink = binarize(imgData, { delta });
-  const minArea = Math.max(30, Math.round(width * height * 3e-6));
+  const minArea = minBlobArea(width, height);
   let boxes = connectedComponents(ink, width, height, minArea);
   boxes = boxes.filter((b) => b.x1 - b.x0 + 1 >= 4 && b.y1 - b.y0 + 1 >= 4);
   boxes = mergeParts(boxes);

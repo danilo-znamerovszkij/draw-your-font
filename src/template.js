@@ -55,8 +55,8 @@ function generateTemplate(out, { charset = 'minimal', chars: custom } = {}) {
 
   for (let page = 0; page * perPage < chars.length; page++) {
     if (page > 0) doc.addPage();
-    doc.fontSize(14).fillColor('#999').text(`draw-your-font - page ${page + 1}`, M, M, { lineBreak: false });
-    doc.fontSize(8).fillColor('#aaa').text(
+    doc.fontSize(14).fillColor(GREY).text(`draw-your-font - page ${page + 1}`, M, M, { lineBreak: false });
+    doc.fontSize(8).fillColor(GREY).text(
       'Use a dark pen (0.5 mm or thicker). Write each character large, inside its box, sitting on the solid line. ' +
       'Lowercase body between the dashed lines. Then photograph each page from above in good light.',
       M, M + 22, { width: gridW }
