@@ -44,7 +44,7 @@ npx draw-your-font make photo.jpg --chars "ABCabc" --name "My Hand"
 # → MyHand.ttf - double-click, install, done.
 
 # best quality: print a template, fill it, photograph:
-npx draw-your-font template -o template.pdf --charset minimal   # or: spanish
+npx draw-your-font template -o template.pdf --charset minimal   # or: spanish, french, ukrainian
 npx draw-your-font make page1.jpg page2.jpg --charset minimal --name "My Hand"
 ```
 
@@ -58,7 +58,7 @@ binary. Works on macOS / Linux / Windows wherever Node ≥ 20.9 runs.
 
 | Command | What it does |
 |---|---|
-| `template` | printable A4 PDF grid (`--charset minimal\|spanish`, or your own `--chars "…"`) |
+| `template` | printable A4 PDF grid (`--charset minimal\|spanish\|french\|ukrainian`, or your own `--chars "…"`) |
 | `segment <photos…>` | find letters → crops + numbered contact sheet + `blobs.json` |
 | `build` | labeled crops → font (`--labels` / `--chars` / `--charset`) |
 | `make <photos…>` | segment + build in one shot |

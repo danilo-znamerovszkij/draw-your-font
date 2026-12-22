@@ -32,7 +32,7 @@ nothing is uploaded.
 ## Template flow (best quality)
 
 ```bash
-$DYF template -o template.pdf --charset minimal   # or: spanish
+$DYF template -o template.pdf --charset minimal   # or: spanish, french, ukrainian, or --chars "…"
 ```
 
 Tell the user: print it, write one character per box with a dark pen
@@ -62,7 +62,9 @@ Then write `work/labels.json` mapping blob id → character, e.g.
 
 - Template page: order is the charset order printed on the template - verify
   against the sheet instead of trusting it blindly. minimal order: A–Z, a–z,
-  0–9, then `.,;:!?'"-()@#&+/$`; spanish appends `ÑñÁÉÍÓÚáéíóúü¿¡`.
+  0–9, then `.,;:!?'"-()@#&+/$`; spanish appends `ÑñÁÉÍÓÚáéíóúü¿¡`;
+  french appends `ÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸÆŒàâäçéèêëîïôöùûüÿæœ«»°%`; ukrainian appends the
+  alphabet, capitals then lowercase. With `--chars` it's the order you passed.
 - Freeform: identify each letter from the contact sheet. Uppercase vs
   lowercase for shape-twins (S/s, O/o, C/c, X/x…) is decided by relative size
   and position - compare against neighbors you're sure of.

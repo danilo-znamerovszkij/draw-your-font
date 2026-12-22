@@ -48,9 +48,36 @@ set('<>', [110, 550]);
 set('~', [220, 420]);
 set('^', [450, CAP]);
 set('¿¡', [DESC, XH]);
+set('«»', [120, 420]);
+set('°', [420, CAP]);
+
+// Latin letters that don't decompose into base + accent
+set('æœøı', [0, XH]);
+set('łßð', [0, ASC]);
+set('þ', [DESC, ASC]);
+
+// Cyrillic (capitals without a tail use the default band)
+set('авгежзиклмнопстхчшъыьэюяєѕ', [0, XH]);
+set('ДЦЩ', [-120, CAP]);
+set('дцщ', [-120, XH]);
+set('б', [0, ASC]);
+set('ґ', [0, 600]);
+set('ії', [0, 660]);
+set('ј', [DESC, 660]);
+set('ру', [DESC, XH]);
+set('ф', [DESC, ASC]);
+
+const MARKS_BELOW = /[\u0323-\u0328\u032d-\u0331]/; // cedilla, ogonek, dot below…
+const MARKS_ABOVE = /[\u0300-\u030c\u030f\u0311]/; // acute, diaeresis, caron…
 
 function band(char) {
-  return BANDS.get(char) || [0, CAP];
+  if (BANDS.has(char)) return BANDS.get(char);
+  // Accented letter: take the base letter's band and make room for the marks.
+  const [base, ...marks] = char.normalize('NFD');
+  let [bot, top] = BANDS.get(base) || [0, CAP];
+  if (marks.some((m) => MARKS_ABOVE.test(m))) top = base === base.toLowerCase() ? ASC : ASCENT;
+  if (marks.some((m) => MARKS_BELOW.test(m))) bot = Math.min(bot, DESC);
+  return [bot, top];
 }
 
 /**
