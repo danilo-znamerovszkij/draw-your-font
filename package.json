@@ -1,6 +1,6 @@
 {
   "name": "draw-your-font",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Turn a photo of your handwriting into a real font (TTF/WOFF/WOFF2) - free, open source, no uploads.",
   "license": "MIT",
   "bin": {
