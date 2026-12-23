@@ -7,7 +7,7 @@ const { parseArgs } = require('node:util');
 const USAGE = `draw-your-font - turn a photo of your handwriting into a real font
 
 Usage:
-  draw-your-font template [-o template.pdf] [--charset minimal|spanish|french|ukrainian | --chars "ABC…"]
+  draw-your-font template [-o template.pdf] [--charset minimal|spanish|french|ukrainian|latin-diacritics | --chars "ABC…"]
   draw-your-font segment <photo...> [-d workdir] [--delta N] [--cap N]
   draw-your-font build   [-d workdir] (--labels labels.json | --chars "ABC…" | --charset name)
                          [--name "My Handwriting"] [-o font.ttf] [--smooth 0..2]
@@ -23,7 +23,10 @@ Typical flows:
        draw-your-font template -o template.pdf --charset minimal
        # print, write, photograph, then:
        draw-your-font make page1.jpg page2.jpg --charset minimal
-  3. Agent-assisted (Claude labels the blobs):
+  3. Draw each accent once, get á ő ç ấ and the rest put together:
+       draw-your-font template -o template.pdf --charset latin-diacritics
+       draw-your-font make page1.jpg page2.jpg page3.jpg --charset latin-diacritics
+  4. Agent-assisted (Claude labels the blobs):
        draw-your-font segment photo.jpg -d work
        # inspect work/contact-1.png, write work/labels.json {"0":"A", …}
        draw-your-font build -d work --labels work/labels.json
@@ -99,7 +102,10 @@ async function main() {
 
 async function build(dir, opt) {
   const { trace, adjustWeight } = require('./trace');
-  const { placeGlyph } = require('./metrics');
+  const { placeGlyph, band } = require('./metrics');
+  const { isMark, fitMark, composeAccents } = require('./compose');
+  const { fixWinding } = require('./winding');
+  const svgpath = require('svgpath');
   const { buildTTF, toWoff, toWoff2, fontFaceCSS } = require('./assemble');
   const { renderPreview, renderGlyphSheet } = require('./preview');
   const { CHARSETS } = require('./charsets');
@@ -111,6 +117,8 @@ async function build(dir, opt) {
   const weight = Math.max(-2, Math.min(2, Number(opt.weight)));
   const glyphs = [];
   const seen = new Set();
+  const marks = [];
+  const scales = []; // font units per photo pixel, from the letters and digits
   for (const blob of blobs.blobs) {
     let char = labels[blob.id];
     if (!char) continue;
@@ -131,10 +139,32 @@ async function build(dir, opt) {
       console.warn(`  ! blob ${blob.id} ("${char}") traced to nothing - skipped`);
       continue;
     }
+    if (isMark(char)) {
+      marks.push({ char, d, photo: blob.photo });
+      continue;
+    }
+    if (/[A-Za-z0-9]/.test(char)) {
+      const [bot, top] = band(char);
+      scales.push({ photo: blob.photo, scale: (top - bot) / (blob.cropSize.height - 2 * blobs.pad) });
+    }
     const placed = placeGlyph(d, blob.cropSize, blobs.pad, char);
     glyphs.push({ char, ...placed, source: blob.crop });
   }
   if (!glyphs.length) fail('No glyphs to build. Check your labels.');
+
+  if (marks.length) {
+    if (!scales.length) fail('Accents need letters from the same hand to be combined with.');
+    const drawn = new Map();
+    for (const { char, d, photo } of marks) {
+      const same = scales.filter((s) => s.photo === photo);
+      const sorted = (same.length ? same : scales).map((s) => s.scale).sort((a, b) => a - b);
+      const s = sorted[Math.floor(sorted.length / 2)];
+      drawn.set(char, fitMark(char, fixWinding(svgpath(d).scale(s, -s).round(1).toString())));
+    }
+    const made = composeAccents(glyphs, drawn);
+    glyphs.push(...made);
+    console.log(`Put together ${made.length} accented letters from ${drawn.size} accents.`);
+  }
 
   const name = opt.name;
   const base = (opt.out ? opt.out.replace(/\.\w+$/, '') : path.join(dir, name.replace(/\s+/g, '')));
@@ -164,7 +194,7 @@ async function build(dir, opt) {
     unitsPerEm: 1000,
     smooth,
     weight,
-    glyphs: Object.fromEntries(glyphs.map((g) => [g.char, { d: g.d, advance: g.advance, source: g.source }])),
+    glyphs: Object.fromEntries(glyphs.map((g) => [g.char, { d: g.d, advance: g.advance, source: g.source, composed: g.composed }])),
   };
   fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest));
   await renderPreview(manifest, path.join(dir, 'preview.png'));

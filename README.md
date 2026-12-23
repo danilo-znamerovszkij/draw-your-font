@@ -48,6 +48,17 @@ npx draw-your-font template -o template.pdf --charset minimal   # or: spanish, f
 npx draw-your-font make page1.jpg page2.jpg --charset minimal --name "My Hand"
 ```
 
+Writing in a language with many accents? Draw each accent once and let the tool
+build the letters. This gives you á, ő, ç, ą, ř, ș, ấ and about 430 more:
+
+```bash
+npx draw-your-font template -o template.pdf --charset latin-diacritics
+npx draw-your-font make page1.jpg page2.jpg page3.jpg --charset latin-diacritics --name "My Hand"
+```
+
+Letters that are not a base letter plus an accent (ø, ł, æ, œ, ß, ð, þ) are not
+in this set.
+
 Photograph the template rather than scanning it: a scanner's document mode turns
 the light grey grid black, and it gets read as ink.
 
@@ -58,7 +69,7 @@ binary. Works on macOS / Linux / Windows wherever Node ≥ 20.9 runs.
 
 | Command | What it does |
 |---|---|
-| `template` | printable A4 PDF grid (`--charset minimal\|spanish\|french\|ukrainian`, or your own `--chars "…"`) |
+| `template` | printable A4 PDF grid (`--charset minimal\|spanish\|french\|ukrainian\|latin-diacritics`, or your own `--chars "…"`) |
 | `segment <photos…>` | find letters → crops + numbered contact sheet + `blobs.json` |
 | `build` | labeled crops → font (`--labels` / `--chars` / `--charset`) |
 | `make <photos…>` | segment + build in one shot |

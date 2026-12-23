@@ -129,6 +129,17 @@ function orderBlobs(boxes) {
     }
   }
   rows.sort((r1, r2) => r1.y0 + r1.y1 - (r2.y0 + r2.y1));
+  // Small marks of one line may not overlap (a dot next to a macron). Lines of
+  // writing are never this close, so such rows are one.
+  const near = boxes.length ? 0.5 * medianHeight(boxes) : 0;
+  for (let i = rows.length - 1; i > 0; i--) {
+    const a = rows[i - 1], b = rows[i];
+    if ((b.y0 + b.y1 - a.y0 - a.y1) / 2 >= near) continue;
+    a.items.push(...b.items);
+    a.y0 = Math.min(a.y0, b.y0);
+    a.y1 = Math.max(a.y1, b.y1);
+    rows.splice(i, 1);
+  }
   rows.forEach((r) => r.items.sort((p, q) => p.x0 - q.x0));
   return rows.flatMap((r, ri) => r.items.map((b) => ({ ...b, row: ri })));
 }

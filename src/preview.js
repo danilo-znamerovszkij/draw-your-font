@@ -19,7 +19,7 @@ function layoutLine(glyphs, text, size, x0, y) {
     }
     if (g.d) {
       frags.push(
-        `<path transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${k.toFixed(4)},${(-k).toFixed(4)})" d="${g.d}" fill="#111" fill-rule="evenodd"/>`
+        `<path transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${k.toFixed(4)},${(-k).toFixed(4)})" d="${g.d}" fill="#111"/>`
       );
     }
     x += g.advance * k;
@@ -94,7 +94,7 @@ async function renderGlyphSheet(manifest, file) {
     frags.push(
       `<line x1="${cx}" y1="${baseline}" x2="${cx + cell - 20}" y2="${baseline}" stroke="#bbe" stroke-width="1"/>`,
       `<text x="${cx}" y="${cy + 112}" font-family="sans-serif" font-size="12" fill="#888">${ch.replace('&', '&amp;').replace('<', '&lt;')}</text>`,
-      `<path transform="translate(${cx + 8},${baseline}) scale(${k},${-k})" d="${glyphs[ch].d}" fill="#111" fill-rule="evenodd"/>`
+      `<path transform="translate(${cx + 8},${baseline}) scale(${k},${-k})" d="${glyphs[ch].d}" fill="#111"/>`
     );
   });
   const svg = `<svg width="${cols * cell + 20}" height="${rows * cell + 20}" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#fff"/>${frags.join('')}</svg>`;
