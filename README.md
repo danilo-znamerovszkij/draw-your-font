@@ -96,4 +96,5 @@ is the editor.
 
 ## License
 
-MIT. Draw something.
+MIT. Draw something. The template labels use a cut-down Noto Sans, under the
+[SIL Open Font License](src/fonts/OFL.txt).

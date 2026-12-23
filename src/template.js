@@ -3,8 +3,12 @@
 // threshold in capture.js erases it - only the user's pen ink survives.
 // Cell order = charset order, so a filled template needs no recognition at all.
 const fs = require('fs');
+const path = require('path');
 const PDFDocument = require('pdfkit');
 const { CHARSETS } = require('./charsets');
+
+// Noto Sans (OFL, see src/fonts/OFL.txt), cut to Latin, Greek and Cyrillic.
+const LABEL_FONT = path.join(__dirname, 'fonts', 'NotoSans-labels.ttf');
 
 const GREY = '#c8c8c8';
 const A4 = { w: 595.28, h: 841.89 };
@@ -23,15 +27,24 @@ function drawCell(doc, x, y, w, h, char) {
   doc.moveTo(x, xLine).lineTo(x + w, xLine).lineWidth(0.5).stroke(GREY);
   doc.moveTo(x, capLine).lineTo(x + w, capLine).lineWidth(0.5).stroke(GREY);
   doc.undash();
-  doc.fontSize(9).fillColor(GREY).text(cellLabel(doc, char), x + 3, y + 3, { lineBreak: false });
+  const label = cellLabel(doc, char);
+  // One baseline for both label fonts; 0.718 is Helvetica's ascender.
+  const labelY = y + 3 + 9 * 0.718;
+  doc.font(label.font).fontSize(9).fillColor(GREY).text(label.text, x + 3, labelY, { lineBreak: false, baseline: 'alphabetic' });
+  doc.font('Helvetica');
 }
 
-// The label prints in the PDF's built-in Helvetica, which has no glyph for
-// most non-Western characters (Cyrillic, Greek, ő, ł…). Those would print as
-// nothing, so they are labelled with their code point instead.
+// The PDF's built-in Helvetica has no glyph for most non-Western characters
+// (Cyrillic, Greek, ő, ł…) and would print nothing. Those labels use the bundled
+// font; a character it lacks too is labelled with its code point.
 function cellLabel(doc, char) {
-  if (doc.widthOfString(char) > 0) return char;
-  return [...char].map((c) => 'U+' + c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')).join(' ');
+  doc.font('Helvetica');
+  if (doc.widthOfString(char) > 0) return { font: 'Helvetica', text: char };
+  const chars = [...char];
+  const { font } = doc.font(LABEL_FONT)._font;
+  if (chars.every((c) => font.hasGlyphForCodePoint(c.codePointAt(0)))) return { font: LABEL_FONT, text: char };
+  const text = chars.map((c) => 'U+' + c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')).join(' ');
+  return { font: 'Helvetica', text };
 }
 
 /**
@@ -75,4 +88,4 @@ function generateTemplate(out, { charset = 'minimal', chars: custom } = {}) {
   });
 }
 
-module.exports = { generateTemplate };
+module.exports = { generateTemplate, cellLabel };
