@@ -74,6 +74,19 @@ async function sparsePageCheck() {
   }
 }
 
+// Template cells must show the letter itself, not a blank or a code point (issue #5).
+function labelCheck() {
+  const PDFDocument = require('pdfkit');
+  const { cellLabel } = require('../src/template');
+  const { CHARSETS } = require('../src/charsets');
+  const doc = new PDFDocument();
+  for (const ch of [...Object.values(CHARSETS).flat(), ...'ЁёЪъЫыЭэЎўΑΩαωőŁłấ']) {
+    assert.equal(cellLabel(doc, ch).text, ch, `label for "${ch}"`);
+  }
+  assert.equal(cellLabel(doc, 'A').font, 'Helvetica');
+  assert.equal(cellLabel(doc, 'あ').text, 'U+3042', 'no glyph anywhere: code point');
+}
+
 (async () => {
   fs.rmSync(TMP, { recursive: true, force: true });
   fs.mkdirSync(TMP, { recursive: true });
@@ -128,6 +141,7 @@ async function sparsePageCheck() {
   }
 
   bandCheck();
+  labelCheck();
   await sparsePageCheck();
 
   console.log('e2e OK - synthetic photo became a valid TTF with correct metrics.');
