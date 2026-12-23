@@ -74,6 +74,53 @@ async function sparsePageCheck() {
   }
 }
 
+// Accents drawn once are combined with the letters (issue #1).
+async function accentCheck() {
+  const { orderBlobs } = require('../src/blob-core');
+  const marks = {
+    '\u0301': 'M40,95 L60,70',
+    '\u0308': 'M38,82 L39,87 M60,82 L61,87',
+    '\u030b': 'M35,95 L48,70 M55,95 L68,70',
+    '\u0327': 'M50,75 C65,85 60,100 42,97',
+  };
+  const chars = ['A', 'g', 'i', 'o', 'x', 'b', ...Object.keys(marks)];
+  const cells = chars.map((c, n) =>
+    `<path transform="translate(${60 + (n % 6) * 140},${30 + Math.floor(n / 6) * 260})" d="${LETTERS[c] || marks[c]}" fill="none" stroke="#1c1c22" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const photo = path.join(TMP, 'accents.png');
+  await sharp(Buffer.from(`<svg width="900" height="500" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#f2eee6"/>${cells.join('')}</svg>`), { density: 144 }).png().toFile(photo);
+  const dir = path.join(TMP, 'accents');
+  const labels = path.join(TMP, 'accents.json');
+  fs.writeFileSync(labels, JSON.stringify(Object.fromEntries(chars.map((c, n) => [n, c]))));
+  const cli = (...args) => execFileSync(process.execPath, [path.join(ROOT, 'src/cli.js'), ...args], { encoding: 'utf8' });
+  assert.match(cli('segment', photo, '-d', dir), /Found 10 glyph/);
+  cli('build', '-d', dir, '--labels', labels, '--name', 'Accents');
+  const raw = fs.readFileSync(path.join(dir, 'Accents.ttf'));
+  const font = opentype.parse(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+  const box = (ch) => {
+    assert.ok(font.charToGlyphIndex(ch) > 0, `"${ch}" is in the font`);
+    return font.charToGlyph(ch).getBoundingBox();
+  };
+  const contours = (ch) => font.charToGlyph(ch).path.commands.filter((c) => c.type === 'M').length;
+  for (const [ch, base] of [['ó', 'o'], ['ö', 'o'], ['ő', 'o'], ['Á', 'A'], ['Ä', 'A'], ['ǵ', 'g']]) {
+    assert.ok(box(ch).y2 > box(base).y2 + 40, `"${ch}" has its accent above`);
+    assert.ok(Math.abs(box(ch).y1 - box(base).y1) <= 2, `"${ch}" keeps the letter in place`);
+  }
+  assert.equal(contours('í'), 2, 'í is a stem and an accent, without the dot');
+  assert.ok(box('í').x1 >= 0 && box('ï').x1 >= 0, 'a wide accent stays inside the advance');
+  for (const ch of ['ç', 'ñ', 'é', 'ł', '\u0301']) assert.equal(font.charToGlyphIndex(ch), 0, `"${ch}" was not drawn, nor its parts`);
+
+  // A letter the user drew is kept.
+  const { composeAccents } = require('../src/compose');
+  const o = { char: 'o', d: 'M0 0L100 0L100 100L0 100Z', advance: 120 };
+  const made = composeAccents([o, { ...o, char: 'e' }, { ...o, char: 'ó' }], new Map([['\u0301', 'M0 0L20 0L20 50L0 50Z']]));
+  assert.deepEqual(made.map((g) => g.char), ['é'], 'drawn ó is not replaced');
+
+  // Small marks at different heights are still one row.
+  const row = [[100, 20, 26], [200, 60, 66], [300, 40, 46], [0, 250, 300], [100, 250, 300], [200, 250, 300]]
+    .map(([x, y0, y1]) => ({ x0: x, x1: x + 30, y0, y1, area: 1 }));
+  assert.deepEqual(orderBlobs(row).map((b) => b.x0), [100, 200, 300, 0, 100, 200]);
+}
+
 (async () => {
   fs.rmSync(TMP, { recursive: true, force: true });
   fs.mkdirSync(TMP, { recursive: true });
@@ -128,6 +175,7 @@ async function sparsePageCheck() {
   }
 
   bandCheck();
+  await accentCheck();
   await sparsePageCheck();
 
   console.log('e2e OK - synthetic photo became a valid TTF with correct metrics.');

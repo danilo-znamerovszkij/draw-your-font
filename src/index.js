@@ -6,6 +6,7 @@ module.exports = {
   ...require('./segment'),
   ...require('./trace'),
   ...require('./metrics'),
+  ...require('./compose'),
   ...require('./assemble'),
   ...require('./preview'),
   ...require('./template'),

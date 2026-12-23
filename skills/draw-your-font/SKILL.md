@@ -32,7 +32,7 @@ nothing is uploaded.
 ## Template flow (best quality)
 
 ```bash
-$DYF template -o template.pdf --charset minimal   # or: spanish, french, ukrainian, or --chars "…"
+$DYF template -o template.pdf --charset minimal   # or: spanish, french, ukrainian, latin-diacritics, or --chars "…"
 ```
 
 Tell the user: print it, write one character per box with a dark pen
@@ -65,6 +65,13 @@ Then write `work/labels.json` mapping blob id → character, e.g.
   0–9, then `.,;:!?'"-()@#&+/$`; spanish appends `ÑñÁÉÍÓÚáéíóúü¿¡`;
   french appends `ÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸÆŒàâäçéèêëîïôöùûüÿæœ«»°%`; ukrainian appends the
   alphabet, capitals then lowercase. With `--chars` it's the order you passed.
+- `latin-diacritics` template: the user draws each accent once, in a box with the
+  accent's name, and the build puts the accented letters together. Order: A–Z,
+  then grave, acute, circumflex, tilde, macron, breve, dot above, diaeresis,
+  hook above, then a–z, then ring above, double acute, caron, horn, dot below,
+  comma below, cedilla, ogonek, macron below, then 0–9 and the punctuation.
+  Label an accent with its combining character (acute is `"\u0301"`). This also
+  works for accents in a freeform photo.
 - Freeform: identify each letter from the contact sheet. Uppercase vs
   lowercase for shape-twins (S/s, O/o, C/c, X/x…) is decided by relative size
   and position - compare against neighbors you're sure of.
